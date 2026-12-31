@@ -1,0 +1,11 @@
+{
+  "LatestVersion": "0.1.0",
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "ReleaseNotes": "Initial public release of DEX - DealExpress Commerce Suite Desktop POS (.NET 10 / Avalonia 12) with auto-update support.",
+  "SupportedVersions": [
+    "0.1.0"
+  ],
+  "AppDisabled": false,
+  "AppDisabledMessage": ""
+}

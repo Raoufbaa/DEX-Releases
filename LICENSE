@@ -1,0 +1,25 @@
+DEX - DealExpress Commerce Suite
+Proprietary Commercial Software License & EULA
+
+Copyright (c) 2026 AbdeRaouf Bakhti (Raoufbaa). All rights reserved.
+
+1. LICENSE GRANT
+DEX - DealExpress Commerce Suite (Desktop POS) is proprietary commercial software, NOT open source. Subject to full payment of the applicable one-time license fee and acceptance of the full End-User License Agreement (EULA.txt) included with the installer, the Author grants the Licensee a non-exclusive, non-transferable, revocable license to install and operate the software on one (1) designated computer workstation bound to its Hardware ID (HWID).
+
+2. RESTRICTIONS
+Without prior written permission from AbdeRaouf Bakhti (Raoufbaa), you may NOT:
+- Copy, redistribute, resell, rent, lease, or sublicense the software or license keys.
+- Reverse engineer, decompile, disassemble, or bypass the ECDSA/HWID activation system.
+- Remove or alter any copyright, trademark, or proprietary notice.
+
+3. WEB STOREFRONT HOSTING
+Optional hosted web storefront services and cloud database infrastructure are licensed separately under a recurring subscription covering hosting and maintenance.
+
+4. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE AUTHOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOST PROFITS, TAX PENALTIES, OR DATA LOSS. TOTAL AGGREGATE LIABILITY SHALL NOT EXCEED THE ONE-TIME LICENSE FEE ACTUALLY PAID.
+
+5. THIRD-PARTY COMPONENTS
+Open-source libraries used within the application (.NET, Avalonia UI, SQLite, Argon2, QRCoder, Next.js, React, lucide-react) remain governed by their respective licenses.
+
+For full commercial terms and licensing inquiries:
+https://github.com/Raoufbaa/DEX-Releases

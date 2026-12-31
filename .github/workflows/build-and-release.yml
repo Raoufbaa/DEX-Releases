@@ -1,0 +1,183 @@
+name: DEX POS CI/CD Release
+
+on:
+  repository_dispatch:
+    types: [dex_push]
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Commit SHA from private source repo (optional)"
+        required: false
+        default: "main"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "dex-public-release"
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout DEX-Releases repo
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          path: releases-repo
+          fetch-depth: 0
+
+      - name: Checkout private source repo
+        uses: actions/checkout@v4
+        with:
+          repository: Raoufbaa/${{ vars.SOURCE_REPO_NAME || 'DEX--DealExpress-Commerce-Suite' }}
+          token: ${{ secrets.DEX_RELEASES_PAT }}
+          ref: ${{ github.event.client_payload.sha || github.event.inputs.commit_sha || 'main' }}
+          path: src-repo
+          fetch-depth: 0
+
+      - name: Bump DEX POS version (+0.1) in private repo
+        id: bump
+        shell: pwsh
+        run: |
+          $csprojPath = "src-repo/pos-desktop/DEX.POS.csproj"
+          $content = Get-Content -Path $csprojPath -Raw
+          if ($content -match '<Version>(\d+)\.(\d+)\.(\d+)</Version>') {
+            $major = [int]$Matches[1]
+            $minor = [int]$Matches[2]
+            $totalTenths = ($major * 10) + $minor + 1
+            $newMajor = [math]::Floor($totalTenths / 10)
+            $newMinor = $totalTenths % 10
+            $newVersion = "$newMajor.$newMinor.0"
+          } else {
+            throw "Could not parse <Version>X.Y.Z</Version> in $csprojPath"
+          }
+
+          $updated = [regex]::Replace($content, '<Version>\d+\.\d+\.\d+</Version>', "<Version>$newVersion</Version>", 1)
+          [System.IO.File]::WriteAllText((Resolve-Path $csprojPath), $updated)
+
+          "version=$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          Push-Location src-repo
+          $commitMsg = git log -1 --pretty=%s
+          $commitSha = git rev-parse --short HEAD
+          "commit_msg=$commitMsg" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pos-desktop/DEX.POS.csproj
+          git commit -m "chore(release): bump DEX POS version to v$newVersion [skip ci]"
+          git push origin HEAD:main
+          Pop-Location
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore & publish win-x64 self-contained
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.bump.outputs.version }}"
+          dotnet restore src-repo/pos-desktop/DEX.POS.csproj
+          dotnet publish src-repo/pos-desktop/DEX.POS.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:Version=$ver `
+            -o src-repo/pos-desktop/publish/win-x64
+
+          # Strip debug symbol files (~110 MB)
+          Remove-Item "src-repo/pos-desktop/publish/win-x64/*.pdb" -Force -ErrorAction SilentlyContinue
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Build Windows installer (.exe) and portable zip
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.bump.outputs.version }}"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler not found at $iscc"
+          }
+
+          & $iscc "/DMyAppVersion=$ver" "src-repo/pos-desktop/setup.iss"
+
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          Copy-Item "src-repo/pos-desktop/Output/DEX_POS_Setup.exe" "release-assets/DEX_POS_Setup.exe" -Force
+          Compress-Archive -Path "src-repo/pos-desktop/publish/win-x64/*" -DestinationPath "release-assets/DEX-POS-win-x64.zip" -Force
+
+      - name: Update version.json in DEX-Releases
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.bump.outputs.version }}"
+          $notes = "${{ steps.bump.outputs.commit_msg }}"
+          $repo = "${{ github.repository }}"
+
+          $jsonObj = @{
+            LatestVersion = $ver
+            DownloadUrl = "https://github.com/$repo/releases/latest"
+            InstallerUrl = "https://github.com/$repo/releases/latest/download/DEX_POS_Setup.exe"
+            ReleaseNotes = $notes
+            SupportedVersions = @($ver)
+            AppDisabled = $false
+            AppDisabledMessage = ""
+          }
+          $jsonText = $jsonObj | ConvertTo-Json -Depth 4
+          [System.IO.File]::WriteAllText((Resolve-Path "releases-repo/version.json"), "$jsonText`n")
+          [System.IO.File]::WriteAllText((Resolve-Path "releases-repo/public/version.json"), "$jsonText`n")
+
+          Push-Location releases-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json public/version.json
+          git commit -m "chore(release): update version.json to v$ver [skip ci]" || Write-Host "No changes"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          Pop-Location
+
+      - name: Create versioned GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ steps.bump.outputs.tag }}
+          name: "DEX POS ${{ steps.bump.outputs.tag }}"
+          body: |
+            ## DEX POS ${{ steps.bump.outputs.tag }}
+
+            **Commit:** `${{ steps.bump.outputs.commit_sha }}`
+            **Changes:** ${{ steps.bump.outputs.commit_msg }}
+
+            ### Downloads
+            - `DEX_POS_Setup.exe` - Windows x64 Installer (includes EULA & preserves local data on uninstall by default)
+            - `DEX-POS-win-x64.zip` - Portable self-contained Windows x64 build (.NET 10 included)
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/DEX_POS_Setup.exe
+            release-assets/DEX-POS-win-x64.zip
+
+      - name: Update latest release tag
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: latest
+          name: "DEX POS Latest (${{ steps.bump.outputs.tag }})"
+          body: |
+            Latest automated release of DEX POS (**${{ steps.bump.outputs.tag }}**).
+
+            - `DEX_POS_Setup.exe` - Windows x64 Installer
+            - `DEX-POS-win-x64.zip` - Portable ZIP
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/DEX_POS_Setup.exe
+            release-assets/DEX-POS-win-x64.zip

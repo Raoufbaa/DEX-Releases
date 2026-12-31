@@ -1,14 +1,14 @@
 {
-  "LatestVersion": "0.3.0",
-  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
   "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "AppDisabledMessage": "",
   "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
   "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
-  "ReleaseNotes": "bumped version",
+  "LatestVersion": "0.4.0",
   "SupportedVersions": [
-    "0.3.0"
+    "0.4.0"
   ],
+  "ReleaseNotes": "feat(pos): add Linux cross-platform support (HWID, PDF fonts, updater, paths)",
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
   "AppDisabled": false,
-  "AppDisabledMessage": ""
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb"
 }

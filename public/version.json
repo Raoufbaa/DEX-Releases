@@ -1,11 +1,14 @@
 {
+  "LatestVersion": "0.3.0",
   "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
+  "ReleaseNotes": "bumped version",
   "SupportedVersions": [
     "0.3.0"
   ],
-  "AppDisabledMessage": "",
-  "ReleaseNotes": "bumped version",
-  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
-  "LatestVersion": "0.3.0",
-  "AppDisabled": false
+  "AppDisabled": false,
+  "AppDisabledMessage": ""
 }

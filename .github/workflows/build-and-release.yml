@@ -18,17 +18,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-release:
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+      commit_sha: ${{ steps.bump.outputs.commit_sha }}
+      commit_msg: ${{ steps.bump.outputs.commit_msg }}
+      bumped_sha: ${{ steps.bump.outputs.bumped_sha }}
 
     steps:
-      - name: Checkout DEX-Releases repo (SHA-256 compatible)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git clone "https://x-access-token:$($env:GH_TOKEN)@github.com/${{ github.repository }}.git" releases-repo
-
       - name: Checkout private source repo (DEX-POS)
         shell: pwsh
         env:
@@ -66,20 +65,39 @@ jobs:
           $updated = [regex]::Replace($content, '<Version>\d+\.\d+\.\d+</Version>', "<Version>$newVersion</Version>", 1)
           [System.IO.File]::WriteAllText((Resolve-Path $csprojPath), $updated)
 
-          "version=$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=v$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
           Push-Location src-repo
           $commitMsg = git log -1 --pretty=%s
           $commitSha = git rev-parse --short HEAD
-          "commit_msg=$commitMsg" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pos-desktop/DEX.POS.csproj
           git commit -m "chore(release): bump DEX POS version to v$newVersion [skip ci]"
           git push origin HEAD:main
+          $bumpedSha = git rev-parse HEAD
+          Pop-Location
+
+          "version=$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "commit_msg=$commitMsg" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "bumped_sha=$bumpedSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout private source repo (DEX-POS)
+        shell: pwsh
+        env:
+          PAT: ${{ secrets.DEX_RELEASES_PAT }}
+        run: |
+          $repoName = "${{ vars.SOURCE_REPO_NAME || 'DEX-POS' }}"
+          $sha = "${{ needs.prepare.outputs.bumped_sha }}"
+          git clone "https://x-access-token:$($env:PAT)@github.com/Raoufbaa/$repoName.git" src-repo
+          Push-Location src-repo
+          git checkout -q $sha
           Pop-Location
 
       - name: Setup .NET 10
@@ -90,7 +108,7 @@ jobs:
       - name: Restore & publish win-x64 self-contained
         shell: pwsh
         run: |
-          $ver = "${{ steps.bump.outputs.version }}"
+          $ver = "${{ needs.prepare.outputs.version }}"
           dotnet restore src-repo/pos-desktop/DEX.POS.csproj
           dotnet publish src-repo/pos-desktop/DEX.POS.csproj `
             -c Release `
@@ -111,7 +129,7 @@ jobs:
       - name: Build Windows installer (.exe) and portable zip
         shell: pwsh
         run: |
-          $ver = "${{ steps.bump.outputs.version }}"
+          $ver = "${{ needs.prepare.outputs.version }}"
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             throw "Inno Setup compiler not found at $iscc"
@@ -119,21 +137,173 @@ jobs:
 
           & $iscc "/DMyAppVersion=$ver" "src-repo/pos-desktop/setup.iss"
 
-          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
-          Copy-Item "src-repo/pos-desktop/Output/DEX_POS_Setup.exe" "release-assets/DEX_POS_Setup.exe" -Force
-          Compress-Archive -Path "src-repo/pos-desktop/publish/win-x64/*" -DestinationPath "release-assets/DEX-POS-win-x64.zip" -Force
+          New-Item -ItemType Directory -Force -Path "windows-assets" | Out-Null
+          Copy-Item "src-repo/pos-desktop/Output/DEX_POS_Setup.exe" "windows-assets/DEX_POS_Setup.exe" -Force
+          Compress-Archive -Path "src-repo/pos-desktop/publish/win-x64/*" -DestinationPath "windows-assets/DEX-POS-win-x64.zip" -Force
+
+      - name: Upload Windows assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: windows-assets/
+          if-no-files-found: error
+
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout private source repo (DEX-POS)
+        shell: pwsh
+        env:
+          PAT: ${{ secrets.DEX_RELEASES_PAT }}
+        run: |
+          $repoName = "${{ vars.SOURCE_REPO_NAME || 'DEX-POS' }}"
+          $sha = "${{ needs.prepare.outputs.bumped_sha }}"
+          git clone "https://x-access-token:$($env:PAT)@github.com/Raoufbaa/$repoName.git" src-repo
+          Push-Location src-repo
+          git checkout -q $sha
+          Pop-Location
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore & publish linux-x64 self-contained
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ needs.prepare.outputs.version }}"
+          dotnet restore src-repo/pos-desktop/DEX.POS.csproj
+          dotnet publish src-repo/pos-desktop/DEX.POS.csproj \
+            -c Release \
+            -r linux-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:Version="$VER" \
+            -o src-repo/pos-desktop/publish/linux-x64
+
+          rm -f src-repo/pos-desktop/publish/linux-x64/*.pdb
+          chmod +x src-repo/pos-desktop/publish/linux-x64/DEX.POS
+
+      - name: Build Linux packages (.tar.gz and .deb)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ needs.prepare.outputs.version }}"
+          mkdir -p linux-assets
+
+          # 1. Portable tar.gz
+          STAGE_TAR="stage-tar"
+          mkdir -p "$STAGE_TAR"
+          cp src-repo/pos-desktop/publish/linux-x64/DEX.POS "$STAGE_TAR/DEX.POS"
+          cp src-repo/pos-desktop/Assets/dex-logo.png "$STAGE_TAR/dex-logo.png"
+          cp src-repo/pos-desktop/EULA.txt "$STAGE_TAR/EULA.txt"
+          cat > "$STAGE_TAR/README-LINUX.txt" << 'EOF'
+          DEX - DealExpress Commerce Suite Desktop POS (Linux x64 Portable)
+
+          Quick start:
+            chmod +x DEX.POS
+            ./DEX.POS
+
+          System dependencies (Ubuntu / Debian):
+            sudo apt install libfontconfig1 libx11-6 libice6 libsm6
+
+          Local data path:
+            ~/.local/share/dex-pos/data/
+          EOF
+          chmod +x "$STAGE_TAR/DEX.POS"
+          tar -C "$STAGE_TAR" -czf linux-assets/DEX-POS-linux-x64.tar.gz .
+
+          # 2. Debian / Ubuntu .deb package
+          STAGE_DEB="stage-deb"
+          mkdir -p "$STAGE_DEB/DEBIAN"
+          mkdir -p "$STAGE_DEB/opt/dex-pos"
+          mkdir -p "$STAGE_DEB/usr/bin"
+          mkdir -p "$STAGE_DEB/usr/share/pixmaps"
+          mkdir -p "$STAGE_DEB/usr/share/applications"
+          mkdir -p "$STAGE_DEB/usr/share/doc/dex-pos"
+
+          cp src-repo/pos-desktop/publish/linux-x64/DEX.POS "$STAGE_DEB/opt/dex-pos/DEX.POS"
+          chmod 0755 "$STAGE_DEB/opt/dex-pos/DEX.POS"
+          ln -s /opt/dex-pos/DEX.POS "$STAGE_DEB/usr/bin/dex-pos"
+          cp src-repo/pos-desktop/Assets/dex-logo.png "$STAGE_DEB/usr/share/pixmaps/dex-pos.png"
+          chmod 0644 "$STAGE_DEB/usr/share/pixmaps/dex-pos.png"
+          cp src-repo/pos-desktop/EULA.txt "$STAGE_DEB/usr/share/doc/dex-pos/EULA.txt"
+          chmod 0644 "$STAGE_DEB/usr/share/doc/dex-pos/EULA.txt"
+
+          cat > "$STAGE_DEB/usr/share/applications/dex-pos.desktop" << 'EOF'
+          [Desktop Entry]
+          Name=DEX POS
+          Comment=Offline-First Desktop POS
+          Exec=/opt/dex-pos/DEX.POS
+          Icon=dex-pos
+          Terminal=false
+          Type=Application
+          Categories=Office;Finance;
+          EOF
+          chmod 0644 "$STAGE_DEB/usr/share/applications/dex-pos.desktop"
+
+          cat > "$STAGE_DEB/DEBIAN/control" << EOF
+          Package: dex-pos
+          Version: ${VER}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Depends: libfontconfig1, libx11-6, libice6, libsm6
+          Maintainer: AbdeRaouf Bakhti <raoufbakhti32@gmail.com>
+          Description: DEX - DealExpress Commerce Suite Desktop POS
+           Offline-first .NET 10 / Avalonia 12 Desktop POS terminal for retail,
+           repair shops, clothing/shoes variants, and restaurants.
+          EOF
+
+          dpkg-deb --build --root-owner-group "$STAGE_DEB" linux-assets/DEX-POS-linux-x64.deb
+
+      - name: Upload Linux assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-assets
+          path: linux-assets/
+          if-no-files-found: error
+
+  publish-release:
+    needs: [prepare, build-windows, build-linux]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Checkout DEX-Releases repo (SHA-256 compatible)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone "https://x-access-token:$($env:GH_TOKEN)@github.com/${{ github.repository }}.git" releases-repo
 
       - name: Update version.json in DEX-Releases
         shell: pwsh
         run: |
-          $ver = "${{ steps.bump.outputs.version }}"
-          $notes = "${{ steps.bump.outputs.commit_msg }}"
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $notes = "${{ needs.prepare.outputs.commit_msg }}"
           $repo = "${{ github.repository }}"
 
           $jsonObj = @{
             LatestVersion = $ver
             DownloadUrl = "https://github.com/$repo/releases/latest"
             InstallerUrl = "https://github.com/$repo/releases/latest/download/DEX_POS_Setup.exe"
+            PortableUrl = "https://github.com/$repo/releases/latest/download/DEX-POS-win-x64.zip"
+            LinuxDebUrl = "https://github.com/$repo/releases/latest/download/DEX-POS-linux-x64.deb"
+            LinuxTarUrl = "https://github.com/$repo/releases/latest/download/DEX-POS-linux-x64.tar.gz"
             ReleaseNotes = $notes
             SupportedVersions = @($ver)
             AppDisabled = $false
@@ -161,36 +331,44 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: ${{ steps.bump.outputs.tag }}
-          name: "DEX POS ${{ steps.bump.outputs.tag }}"
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "DEX POS ${{ needs.prepare.outputs.tag }}"
           body: |
-            ## DEX POS ${{ steps.bump.outputs.tag }}
+            ## DEX POS ${{ needs.prepare.outputs.tag }}
 
-            **Commit:** `${{ steps.bump.outputs.commit_sha }}`
-            **Changes:** ${{ steps.bump.outputs.commit_msg }}
+            **Commit:** `${{ needs.prepare.outputs.commit_sha }}`
+            **Changes:** ${{ needs.prepare.outputs.commit_msg }}
 
             ### Downloads
             - `DEX_POS_Setup.exe` - Windows x64 Installer (includes EULA & preserves local data on uninstall by default)
             - `DEX-POS-win-x64.zip` - Portable self-contained Windows x64 build (.NET 10 included)
+            - `DEX-POS-linux-x64.deb` - Debian / Ubuntu x64 package (`sudo dpkg -i DEX-POS-linux-x64.deb`)
+            - `DEX-POS-linux-x64.tar.gz` - Portable self-contained Linux x64 build (`chmod +x DEX.POS && ./DEX.POS`)
           draft: false
           prerelease: false
           files: |
             release-assets/DEX_POS_Setup.exe
             release-assets/DEX-POS-win-x64.zip
+            release-assets/DEX-POS-linux-x64.deb
+            release-assets/DEX-POS-linux-x64.tar.gz
 
       - name: Update latest release tag
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: latest
-          name: "DEX POS Latest (${{ steps.bump.outputs.tag }})"
+          name: "DEX POS Latest (${{ needs.prepare.outputs.tag }})"
           body: |
-            Latest automated release of DEX POS (**${{ steps.bump.outputs.tag }}**).
+            Latest automated release of DEX POS (**${{ needs.prepare.outputs.tag }}**).
 
             - `DEX_POS_Setup.exe` - Windows x64 Installer
-            - `DEX-POS-win-x64.zip` - Portable ZIP
+            - `DEX-POS-win-x64.zip` - Windows x64 Portable ZIP
+            - `DEX-POS-linux-x64.deb` - Linux x64 Debian / Ubuntu Package
+            - `DEX-POS-linux-x64.tar.gz` - Linux x64 Portable Archive
           draft: false
           prerelease: false
           files: |
             release-assets/DEX_POS_Setup.exe
             release-assets/DEX-POS-win-x64.zip
+            release-assets/DEX-POS-linux-x64.deb
+            release-assets/DEX-POS-linux-x64.tar.gz

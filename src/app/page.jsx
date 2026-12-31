@@ -73,6 +73,7 @@ const FEATURES = [
 ];
 
 export default function HomePage() {
+  const [clientOs, setClientOs] = useState('windows');
   const [releaseInfo, setReleaseInfo] = useState({
     version: 'v0.1.0',
     name: 'DEX POS v0.1.0',
@@ -80,14 +81,23 @@ export default function HomePage() {
     totalDl: '-',
     installerDl: '-',
     portableDl: '-',
+    windowsDl: '-',
+    linuxDl: '-',
     releaseCount: '-',
     repo: DEFAULT_REPO,
     installerUrl: `https://github.com/${DEFAULT_REPO}/releases/latest/download/DEX_POS_Setup.exe`,
     portableUrl: `https://github.com/${DEFAULT_REPO}/releases/latest/download/DEX-POS-win-x64.zip`,
+    linuxDebUrl: `https://github.com/${DEFAULT_REPO}/releases/latest/download/DEX-POS-linux-x64.deb`,
+    linuxTarUrl: `https://github.com/${DEFAULT_REPO}/releases/latest/download/DEX-POS-linux-x64.tar.gz`,
     releasePageUrl: `https://github.com/${DEFAULT_REPO}/releases`,
   });
 
   useEffect(() => {
+    const ua = `${navigator.userAgent || ''} ${navigator.platform || ''}`.toLowerCase();
+    if (ua.includes('linux') && !ua.includes('android')) {
+      setClientOs('linux');
+    }
+
     let active = true;
     async function load() {
       try {
@@ -105,6 +115,8 @@ export default function HomePage() {
             totalDl: '0',
             installerDl: '0',
             portableDl: '0',
+            windowsDl: '0',
+            linuxDl: '0',
             releaseCount: '0',
           }));
         }
@@ -115,6 +127,9 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  const primaryUrl = clientOs === 'linux' ? releaseInfo.linuxDebUrl : releaseInfo.installerUrl;
+  const primaryLabel = clientOs === 'linux' ? 'Download for Linux (.deb)' : 'Download Installer (Windows x64)';
 
   return (
     <main className={styles.page}>
@@ -142,9 +157,9 @@ export default function HomePage() {
         </p>
 
         <div className={styles.heroActions}>
-          <a href={releaseInfo.installerUrl} className={`${styles.btn} ${styles.btnPrimary}`}>
+          <a href={primaryUrl} className={`${styles.btn} ${styles.btnPrimary}`}>
             <ArrowDown size={16} />
-            Download Installer (Windows x64)
+            {primaryLabel}
           </a>
           <a href="#showcase" className={`${styles.btn} ${styles.btnGhost}`}>
             <Palette size={16} />
@@ -153,7 +168,7 @@ export default function HomePage() {
         </div>
 
         <div className={styles.heroMeta}>
-          <span><Check size={13} className={styles.check} /> Windows 10 / 11 (x64)</span>
+          <span><Check size={13} className={styles.check} /> Windows 10/11 &amp; Linux (x64)</span>
           <span><Check size={13} className={styles.check} /> Self-contained (.NET 10)</span>
           <span><Check size={13} className={styles.check} /> Offline-first SQLite</span>
           <span><Check size={13} className={styles.check} /> Auto-Update Built In</span>
@@ -179,12 +194,12 @@ export default function HomePage() {
           <div className={styles.statLabel}>Total Downloads</div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statValue}>{releaseInfo.installerDl}</div>
-          <div className={styles.statLabel}>Installer (.exe)</div>
+          <div className={styles.statValue}>{releaseInfo.windowsDl}</div>
+          <div className={styles.statLabel}>Windows</div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statValue}>{releaseInfo.portableDl}</div>
-          <div className={styles.statLabel}>Portable (.zip)</div>
+          <div className={styles.statValue}>{releaseInfo.linuxDl}</div>
+          <div className={styles.statLabel}>Linux</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statValue}>{releaseInfo.date}</div>
@@ -197,42 +212,48 @@ export default function HomePage() {
       <section className={styles.downloads}>
         <article className={`${styles.dlCard} ${styles.dlFeatured}`}>
           <div className={styles.dlTop}>
-            <h3>Windows x64 Installer</h3>
+            <h3>Windows x64</h3>
             <span className={`${styles.tag} ${styles.tagGreen}`}>Recommended</span>
           </div>
           <p className={styles.dlSub}>
-            Clean Inno Setup installer with EULA, Desktop shortcut, and safe uninstall that preserves your database by default.
+            Inno Setup installer with EULA and safe uninstall (preserves your database), or standalone portable ZIP.
           </p>
           <div className={styles.dlInfo}>
-            <div className={styles.dlInfoRow}><span>Package</span><span>DEX_POS_Setup.exe</span></div>
-            <div className={styles.dlInfoRow}><span>Architecture</span><span>x86_64</span></div>
-            <div className={styles.dlInfoRow}><span>Data Path</span><span>%LOCALAPPDATA%</span></div>
-            <div className={styles.dlInfoRow}><span>Downloads</span><span>{releaseInfo.installerDl}</span></div>
+            <div className={styles.dlInfoRow}><span>Installer</span><span>DEX_POS_Setup.exe</span></div>
+            <div className={styles.dlInfoRow}><span>Portable</span><span>DEX-POS-win-x64.zip</span></div>
+            <div className={styles.dlInfoRow}><span>Data Path</span><span>%LOCALAPPDATA%\DEX POS\data</span></div>
+            <div className={styles.dlInfoRow}><span>Downloads</span><span>{releaseInfo.windowsDl}</span></div>
           </div>
           <div className={styles.dlActions}>
             <a href={releaseInfo.installerUrl} className={`${styles.btn} ${styles.btnPrimary}`}>
-              <ArrowDown size={15} /> Download Installer
+              <ArrowDown size={15} /> Download Installer (.exe)
+            </a>
+            <a href={releaseInfo.portableUrl} className={styles.btnPortable}>
+              <ArrowDown size={15} /> Download Portable (.zip)
             </a>
           </div>
         </article>
 
         <article className={styles.dlCard}>
           <div className={styles.dlTop}>
-            <h3>Windows x64 Portable</h3>
-            <span className={`${styles.tag} ${styles.tagGray}`}>Standalone</span>
+            <h3>Linux x64</h3>
+            <span className={`${styles.tag} ${styles.tagGray}`}>Debian / Universal</span>
           </div>
           <p className={styles.dlSub}>
-            Self-contained archive with no installer required. Extract and launch directly on Windows 10/11 machines.
+            Self-contained .NET 10 builds for Ubuntu/Debian (.deb) or any x64 Linux distro (.tar.gz).
           </p>
           <div className={styles.dlInfo}>
-            <div className={styles.dlInfoRow}><span>Package</span><span>DEX-POS-win-x64.zip</span></div>
-            <div className={styles.dlInfoRow}><span>Architecture</span><span>x86_64</span></div>
-            <div className={styles.dlInfoRow}><span>Runtime</span><span>.NET 10 Included</span></div>
-            <div className={styles.dlInfoRow}><span>Downloads</span><span>{releaseInfo.portableDl}</span></div>
+            <div className={styles.dlInfoRow}><span>Package</span><span>DEX-POS-linux-x64.deb</span></div>
+            <div className={styles.dlInfoRow}><span>Portable</span><span>DEX-POS-linux-x64.tar.gz</span></div>
+            <div className={styles.dlInfoRow}><span>Data Path</span><span>~/.local/share/dex-pos/data</span></div>
+            <div className={styles.dlInfoRow}><span>Downloads</span><span>{releaseInfo.linuxDl}</span></div>
           </div>
           <div className={styles.dlActions}>
-            <a href={releaseInfo.portableUrl} className={styles.btnPortable}>
-              <ArrowDown size={15} /> Download Portable ZIP
+            <a href={releaseInfo.linuxDebUrl} className={`${styles.btn} ${styles.btnGhost}`}>
+              <ArrowDown size={15} /> Download .deb Package
+            </a>
+            <a href={releaseInfo.linuxTarUrl} className={styles.btnPortable}>
+              <ArrowDown size={15} /> Download Portable (.tar.gz)
             </a>
           </div>
         </article>

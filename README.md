@@ -1,10 +1,10 @@
 # DEX-Releases
 
-Official public releases, Windows x64 installers, auto-update feed, and Next.js download portal for **DEX - DealExpress Commerce Suite (Desktop POS)**.
+Official public releases, Windows x64 & Linux x64 installers, auto-update feed, and Next.js download portal for **DEX - DealExpress Commerce Suite (Desktop POS)**.
 
 [![Latest Release](https://img.shields.io/github/v/release/Raoufbaa/DEX-Releases?style=flat-square&color=6366f1)](https://github.com/Raoufbaa/DEX-Releases/releases/latest)
 [![Total Downloads](https://img.shields.io/github/downloads/Raoufbaa/DEX-Releases/total?style=flat-square&color=10b981)](https://github.com/Raoufbaa/DEX-Releases/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-06b6d4?style=flat-square)](#downloads)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20x64-06b6d4?style=flat-square)](#downloads)
 [![Framework](https://img.shields.io/badge/.NET-10%20%2F%20Avalonia%2012-4f46e5?style=flat-square)](#key-features)
 
 ![DEX Desktop POS Workstation](public/images/hero-pos-showcase.jpg)
@@ -17,8 +17,10 @@ Official public releases, Windows x64 installers, auto-update feed, and Next.js 
 | :--- | :--- | :--- | :--- |
 | **Windows x64 Installer** | `DEX_POS_Setup.exe` | Recommended. Inno Setup installer with EULA, Desktop shortcut, and safe uninstall that preserves your database by default. | [Download Latest Installer](https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe) |
 | **Windows x64 Portable** | `DEX-POS-win-x64.zip` | Self-contained `.NET 10` archive. Extract and launch directly without running an installer. | [Download Portable ZIP](https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip) |
+| **Linux x64 (`.deb`)** | `DEX-POS-linux-x64.deb` | Ubuntu / Debian package (`sudo dpkg -i DEX-POS-linux-x64.deb`). Installs to `/opt/dex-pos` with desktop shortcut. | [Download .deb Package](https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb) |
+| **Linux x64 Portable** | `DEX-POS-linux-x64.tar.gz` | Universal self-contained Linux x64 archive (`chmod +x DEX.POS && ./DEX.POS`). | [Download Portable tar.gz](https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz) |
 
-> **Note:** Both packages are self-contained (`win-x64`). No separate .NET runtime installation is required.
+> **Note:** All packages are self-contained (`win-x64` / `linux-x64`). No separate .NET runtime installation is required. On Linux, ensure basic X11/font libraries are present (`libfontconfig1 libx11-6 libice6 libsm6`).
 
 ---
 
@@ -26,12 +28,15 @@ Official public releases, Windows x64 installers, auto-update feed, and Next.js 
 
 ```mermaid
 flowchart LR
-    P["Private Source Repo (main)"] -->|"repository_dispatch: dex_push"| R["DEX-Releases GitHub Actions"]
-    R -->|"Bump Version +0.1 & push [skip ci]"| P
-    R -->|"dotnet publish win-x64 + Inno Setup"| G["GitHub Releases (vX.Y.0 & latest)"]
-    R -->|"Update version.json"| V["version.json Feed"]
+    P["Private Source Repo (DEX-POS)"] -->|"repository_dispatch: dex_push"| PREP["prepare (Ubuntu): Bump +0.1"]
+    PREP --> WIN["build-windows (win-x64 EXE + ZIP)"]
+    PREP --> LIN["build-linux (linux-x64 DEB + TAR.GZ)"]
+    WIN --> PUB["publish-release"]
+    LIN --> PUB
+    PUB --> G["GitHub Releases (vX.Y.0 & latest)"]
+    PUB --> V["version.json Feed"]
     G -->|"Live download counters"| W["Next.js Download Site (/api/releases)"]
-    G -->|"Startup check & 1-click update"| D["Installed DEX.POS.exe"]
+    G -->|"Startup check & update"| D["Installed DEX POS (Win/Linux)"]
     V -->|"Rate-limit fallback"| D
 ```
 
@@ -99,14 +104,32 @@ DEX-Releases/
 
 ---
 
-## Installed Runtime Paths (Windows)
+## Installed Runtime Paths
 
+### Windows
 | Path | Contents |
 | :--- | :--- |
 | `C:\Program Files\DEX POS\` | `DEX.POS.exe` (with embedded SQL schema, `en`/`fr` locales, and EULA), `EULA.txt`, and uninstaller (`unins000.exe`). No exposed `database/` or `locales/` folders, and no `.pdb` debug symbols. |
-| `%LOCALAPPDATA%\DEX POS\data\` | Local SQLite database (`dex.db`), automatic backups (`backups/`), and runtime logs (`crash.log`). Always writable without administrator elevation. |
+| `%LOCALAPPDATA%\DEX POS\data\` | Local SQLite database (`dex.db`), automatic backups (`backups/`), printer spool (`spool/`), and runtime logs (`crash.log`). Always writable without administrator elevation. |
 
 > Uninstalling **DEX POS** preserves `%LOCALAPPDATA%\DEX POS\data\` by default so sales history is never lost accidentally. Deletion only happens if you explicitly check *"Also delete local POS database & backups (data/)"* during uninstall.
+
+### Linux
+| Path | Contents |
+| :--- | :--- |
+| `/opt/dex-pos/DEX.POS` | Self-contained `linux-x64` binary (symlinked to `/usr/bin/dex-pos`), with desktop entry at `/usr/share/applications/dex-pos.desktop`. |
+| `~/.local/share/dex-pos/data/` | Local SQLite database (`dex.db`), automatic backups (`backups/`), printer spool (`spool/`), and runtime logs (`crash.log`). |
+
+```bash
+# Install on Ubuntu / Debian
+sudo dpkg -i DEX-POS-linux-x64.deb
+sudo apt-get install -f   # only if any X11/font dependency is missing
+
+# Or run portable build on any x64 Linux distro
+tar -xzf DEX-POS-linux-x64.tar.gz
+chmod +x DEX.POS
+./DEX.POS
+```
 
 ---
 

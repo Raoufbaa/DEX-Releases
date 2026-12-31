@@ -11,6 +11,7 @@ function formatNumber(num) {
 }
 
 function readLocalFallback() {
+  const repo = process.env.GITHUB_REPO || DEFAULT_REPO;
   try {
     const file = path.join(process.cwd(), 'public', 'version.json');
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -24,11 +25,15 @@ function readLocalFallback() {
       totalDlRaw: 0,
       installerDl: '0',
       portableDl: '0',
+      windowsDl: '0',
+      linuxDl: '0',
       releaseCount: 0,
-      repo: process.env.GITHUB_REPO || DEFAULT_REPO,
-      installerUrl: data.InstallerUrl || `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases/latest/download/DEX_POS_Setup.exe`,
-      portableUrl: `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases/latest/download/DEX-POS-win-x64.zip`,
-      releasePageUrl: `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases`,
+      repo,
+      installerUrl: data.InstallerUrl || `https://github.com/${repo}/releases/latest/download/DEX_POS_Setup.exe`,
+      portableUrl: data.PortableUrl || `https://github.com/${repo}/releases/latest/download/DEX-POS-win-x64.zip`,
+      linuxDebUrl: data.LinuxDebUrl || `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.deb`,
+      linuxTarUrl: data.LinuxTarUrl || `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.tar.gz`,
+      releasePageUrl: `https://github.com/${repo}/releases`,
       fallback: true,
     };
   } catch {
@@ -41,11 +46,15 @@ function readLocalFallback() {
       totalDlRaw: 0,
       installerDl: '0',
       portableDl: '0',
+      windowsDl: '0',
+      linuxDl: '0',
       releaseCount: 0,
-      repo: process.env.GITHUB_REPO || DEFAULT_REPO,
-      installerUrl: `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases/latest/download/DEX_POS_Setup.exe`,
-      portableUrl: `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases/latest/download/DEX-POS-win-x64.zip`,
-      releasePageUrl: `https://github.com/${process.env.GITHUB_REPO || DEFAULT_REPO}/releases`,
+      repo,
+      installerUrl: `https://github.com/${repo}/releases/latest/download/DEX_POS_Setup.exe`,
+      portableUrl: `https://github.com/${repo}/releases/latest/download/DEX-POS-win-x64.zip`,
+      linuxDebUrl: `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.deb`,
+      linuxTarUrl: `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.tar.gz`,
+      releasePageUrl: `https://github.com/${repo}/releases`,
       fallback: true,
     };
   }
@@ -105,25 +114,39 @@ export async function GET() {
     let total = baseTotal;
     let installerCount = baseInstaller;
     let portableCount = basePortable;
+    let linuxDebCount = 0;
+    let linuxTarCount = 0;
 
     for (const release of allReleases) {
       for (const asset of release.assets || []) {
         const count = Number(asset.download_count || 0);
-        const name = String(asset.name || '');
+        const name = String(asset.name || '').toLowerCase();
         total += count;
-        if (name.endsWith('.exe') || name.includes('Setup')) {
+        if (name.endsWith('.exe') || name.includes('setup')) {
           installerCount += count;
         } else if (name.endsWith('.zip')) {
           portableCount += count;
+        } else if (name.endsWith('.deb')) {
+          linuxDebCount += count;
+        } else if (name.endsWith('.tar.gz')) {
+          linuxTarCount += count;
         }
       }
     }
 
+    const windowsCount = installerCount + portableCount;
+    const linuxCount = linuxDebCount + linuxTarCount;
+
     let installerUrl = `https://github.com/${repo}/releases/latest/download/DEX_POS_Setup.exe`;
     let portableUrl = `https://github.com/${repo}/releases/latest/download/DEX-POS-win-x64.zip`;
+    let linuxDebUrl = `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.deb`;
+    let linuxTarUrl = `https://github.com/${repo}/releases/latest/download/DEX-POS-linux-x64.tar.gz`;
     for (const asset of latestData.assets || []) {
-      if (asset.name?.endsWith('.exe') && asset.browser_download_url) installerUrl = asset.browser_download_url;
-      if (asset.name?.endsWith('.zip') && asset.browser_download_url) portableUrl = asset.browser_download_url;
+      const name = String(asset.name || '').toLowerCase();
+      if (name.endsWith('.exe') && asset.browser_download_url) installerUrl = asset.browser_download_url;
+      if (name.endsWith('.zip') && asset.browser_download_url) portableUrl = asset.browser_download_url;
+      if (name.endsWith('.deb') && asset.browser_download_url) linuxDebUrl = asset.browser_download_url;
+      if (name.endsWith('.tar.gz') && asset.browser_download_url) linuxTarUrl = asset.browser_download_url;
     }
 
     return NextResponse.json({
@@ -135,10 +158,14 @@ export async function GET() {
       totalDlRaw: total,
       installerDl: formatNumber(installerCount),
       portableDl: formatNumber(portableCount),
+      windowsDl: formatNumber(windowsCount),
+      linuxDl: formatNumber(linuxCount),
       releaseCount: allReleases.length,
       repo,
       installerUrl,
       portableUrl,
+      linuxDebUrl,
+      linuxTarUrl,
       releasePageUrl: latestData.html_url || `https://github.com/${repo}/releases`,
       fallback: false,
     });

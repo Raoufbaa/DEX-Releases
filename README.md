@@ -144,7 +144,7 @@ Set these under **Settings -> Secrets and variables -> Actions**:
 | Name | Type | Repo(s) | Value / Purpose |
 | :--- | :--- | :--- | :--- |
 | `DEX_RELEASES_PAT` | Secret | Both private source repo & `DEX-Releases` | Fine-Grained PAT scoped to both repos (`Contents: Read and write`, `Actions: Read and write`). |
-| `SOURCE_REPO_NAME` | Variable | `DEX-Releases` | Optional. Name of the private source repo if not `DEX--DealExpress-Commerce-Suite`. |
+| `SOURCE_REPO_NAME` | Variable | `DEX-Releases` | Optional. Name of the private source repo if not `DEX-POS`. |
 
 Also ensure **Settings -> Actions -> General -> Workflow permissions** is set to **Read and write permissions** on both repositories.
 

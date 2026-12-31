@@ -1,14 +1,14 @@
 {
-  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
-  "AppDisabledMessage": "",
-  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
-  "LatestVersion": "0.4.0",
   "SupportedVersions": [
     "0.4.0"
   ],
-  "ReleaseNotes": "feat(pos): add Linux cross-platform support (HWID, PDF fonts, updater, paths)",
-  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
   "AppDisabled": false,
-  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb"
+  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "LatestVersion": "0.4.0",
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
+  "ReleaseNotes": "Merge branch 'main' of https://github.com/Raoufbaa/DEX-POS",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "AppDisabledMessage": "",
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest"
 }

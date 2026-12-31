@@ -32,7 +32,7 @@ jobs:
       - name: Checkout private source repo
         uses: actions/checkout@v4
         with:
-          repository: Raoufbaa/${{ vars.SOURCE_REPO_NAME || 'DEX--DealExpress-Commerce-Suite' }}
+          repository: Raoufbaa/${{ vars.SOURCE_REPO_NAME || 'DEX-POS' }}
           token: ${{ secrets.DEX_RELEASES_PAT }}
           ref: ${{ github.event.client_payload.sha || github.event.inputs.commit_sha || 'main' }}
           path: src-repo

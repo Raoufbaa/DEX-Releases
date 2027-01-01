@@ -28,7 +28,7 @@ Official public releases, Windows x64 & Linux x64 installers, auto-update feed, 
 
 ```mermaid
 flowchart LR
-    P["Private Source Repo (DEX-POS)"] -->|"repository_dispatch: dex_push"| PREP["prepare (Ubuntu): Bump +0.1"]
+    P["Private Source Repo (DEX-POS)"] -->|"repository_dispatch: dex_push"| PREP["prepare (Ubuntu): Read Version from .csproj"]
     PREP --> WIN["build-windows (win-x64 EXE + ZIP)"]
     PREP --> LIN["build-linux (linux-x64 DEB + TAR.GZ)"]
     WIN --> PUB["publish-release"]
@@ -48,7 +48,7 @@ flowchart LR
 DEX-Releases/
 ├── .github/
 │   └── workflows/
-│       └── build-and-release.yml   # Automated CI/CD: checks out private repo, bumps version +0.1,
+│       └── build-and-release.yml   # Automated CI/CD: checks out private repo, reads <Version> from .csproj,
 │                                   # builds .NET 10 single-file EXE, strips PDBs, runs Inno Setup,
 │                                   # updates version.json, and publishes versioned + latest releases
 ├── public/

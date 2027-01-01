@@ -21,11 +21,11 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.bump.outputs.version }}
-      tag: ${{ steps.bump.outputs.tag }}
-      commit_sha: ${{ steps.bump.outputs.commit_sha }}
-      commit_msg: ${{ steps.bump.outputs.commit_msg }}
-      bumped_sha: ${{ steps.bump.outputs.bumped_sha }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      commit_sha: ${{ steps.meta.outputs.commit_sha }}
+      commit_msg: ${{ steps.meta.outputs.commit_msg }}
+      source_sha: ${{ steps.meta.outputs.source_sha }}
 
     steps:
       - name: Checkout private source repo (DEX-POS)
@@ -45,43 +45,34 @@ jobs:
           }
           Pop-Location
 
-      - name: Bump DEX POS version (+0.1) in private repo
-        id: bump
+      - name: Read DEX POS version from DEX.POS.csproj
+        id: meta
         shell: pwsh
         run: |
           $csprojPath = "src-repo/pos-desktop/DEX.POS.csproj"
           $content = Get-Content -Path $csprojPath -Raw
-          if ($content -match '<Version>(\d+)\.(\d+)\.(\d+)</Version>') {
-            $major = [int]$Matches[1]
-            $minor = [int]$Matches[2]
-            $totalTenths = ($major * 10) + $minor + 1
-            $newMajor = [math]::Floor($totalTenths / 10)
-            $newMinor = $totalTenths % 10
-            $newVersion = "$newMajor.$newMinor.0"
+          if ($content -match '<Version>\s*([^<\s]+)\s*</Version>') {
+            $version = $Matches[1].Trim()
           } else {
             throw "Could not parse <Version>X.Y.Z</Version> in $csprojPath"
           }
 
-          $updated = [regex]::Replace($content, '<Version>\d+\.\d+\.\d+</Version>', "<Version>$newVersion</Version>", 1)
-          [System.IO.File]::WriteAllText((Resolve-Path $csprojPath), $updated)
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid <Version> '$version' in $csprojPath (expected X.Y.Z)"
+          }
 
           Push-Location src-repo
           $commitMsg = git log -1 --pretty=%s
           $commitSha = git rev-parse --short HEAD
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pos-desktop/DEX.POS.csproj
-          git commit -m "chore(release): bump DEX POS version to v$newVersion [skip ci]"
-          git push origin HEAD:main
-          $bumpedSha = git rev-parse HEAD
+          $sourceSha = git rev-parse HEAD
           Pop-Location
 
-          "version=$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=v$newVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Using manual DEX POS version v$version from $csprojPath"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "commit_msg=$commitMsg" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "bumped_sha=$bumpedSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "source_sha=$sourceSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
   build-windows:
     needs: prepare
@@ -94,7 +85,7 @@ jobs:
           PAT: ${{ secrets.DEX_RELEASES_PAT }}
         run: |
           $repoName = "${{ vars.SOURCE_REPO_NAME || 'DEX-POS' }}"
-          $sha = "${{ needs.prepare.outputs.bumped_sha }}"
+          $sha = "${{ needs.prepare.outputs.source_sha }}"
           git clone "https://x-access-token:$($env:PAT)@github.com/Raoufbaa/$repoName.git" src-repo
           Push-Location src-repo
           git checkout -q $sha
@@ -159,7 +150,7 @@ jobs:
           PAT: ${{ secrets.DEX_RELEASES_PAT }}
         run: |
           $repoName = "${{ vars.SOURCE_REPO_NAME || 'DEX-POS' }}"
-          $sha = "${{ needs.prepare.outputs.bumped_sha }}"
+          $sha = "${{ needs.prepare.outputs.source_sha }}"
           git clone "https://x-access-token:$($env:PAT)@github.com/Raoufbaa/$repoName.git" src-repo
           Push-Location src-repo
           git checkout -q $sha

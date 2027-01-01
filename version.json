@@ -1,14 +1,14 @@
 {
-  "SupportedVersions": [
-    "0.4.0"
-  ],
-  "AppDisabled": false,
-  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
-  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
-  "LatestVersion": "0.4.0",
-  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "ReleaseNotes": "Merge branch 'main' of https://github.com/Raoufbaa/DEX-POS",
   "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
+  "LatestVersion": "0.3.0",
+  "ReleaseNotes": "fixed wrong version",
   "AppDisabledMessage": "",
-  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest"
+  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
+  "AppDisabled": false,
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
+  "SupportedVersions": [
+    "0.3.0"
+  ]
 }

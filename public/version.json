@@ -1,14 +1,14 @@
 {
-  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "ReleaseNotes": "feat(pos,storefront): v0.3.3 wizard, qty-capped promos, repair parts, and UI polish",
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
   "AppDisabled": false,
-  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
-  "LatestVersion": "0.3.2",
   "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
   "SupportedVersions": [
-    "0.3.2"
+    "0.3.3"
   ],
-  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
-  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "ReleaseNotes": "feat(pos,storefront): v0.3.2 TSPL/ESC-POS printing, WYSIWYG stickers, and security/perf hardening",
-  "AppDisabledMessage": ""
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "AppDisabledMessage": "",
+  "LatestVersion": "0.3.3",
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip"
 }

@@ -1,14 +1,14 @@
 {
-  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
-  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
-  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
-  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
-  "LatestVersion": "0.3.4",
-  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "AppDisabled": false,
-  "AppDisabledMessage": "",
   "SupportedVersions": [
-    "0.3.4"
+    "0.3.5"
   ],
-  "ReleaseNotes": "feat(pos): v0.3.4 repair unrepairable CTA, bottom-bar clock, and shortcuts in settings"
+  "AppDisabled": false,
+  "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
+  "AppDisabledMessage": "",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "ReleaseNotes": "feat(pos): v0.3.5 borderless login, staged loader, and GPU center-outward launch",
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
+  "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
+  "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
+  "LatestVersion": "0.3.5"
 }

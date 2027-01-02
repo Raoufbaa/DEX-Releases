@@ -1,14 +1,14 @@
 {
-  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
-  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
-  "LatestVersion": "0.3.0",
-  "ReleaseNotes": "fixed wrong version",
-  "AppDisabledMessage": "",
   "LinuxTarUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.tar.gz",
-  "AppDisabled": false,
+  "PortableUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-win-x64.zip",
   "LinuxDebUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX-POS-linux-x64.deb",
   "DownloadUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest",
+  "InstallerUrl": "https://github.com/Raoufbaa/DEX-Releases/releases/latest/download/DEX_POS_Setup.exe",
+  "AppDisabledMessage": "",
   "SupportedVersions": [
-    "0.3.0"
-  ]
+    "0.3.1"
+  ],
+  "AppDisabled": false,
+  "ReleaseNotes": "feat(pos,storefront): v0.3.1 priced options, promos, drinks upsell, and UI polish",
+  "LatestVersion": "0.3.1"
 }
